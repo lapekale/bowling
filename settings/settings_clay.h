@@ -4,6 +4,10 @@
 #include "../clayton/claytheme.h"
 #include "settings.h"
 
+#if defined(TARGET_OS_IPHONE) && TARGET_OS_IPHONE
+extern "C" bool PlatformAds_PrivacyOptionsRequired(void);
+#endif
+
 inline Clay_String SettingsWebUpdateStatusText(Clayton *clayton, const GameSettings *settings)
 {
     if (!clayton || !settings)
@@ -235,6 +239,27 @@ inline void buildSettingsWindowClay(Clayton *clayton, GameSettings *settings)
                                   CLAY_TEXT_CONFIG(buttonCfg));
                     }
                 }
+
+#if defined(TARGET_OS_IPHONE) && TARGET_OS_IPHONE
+                if (PlatformAds_PrivacyOptionsRequired())
+                {
+                    Clay_ElementDeclaration privacyButton = CLAY_THEME_BTN_PRIMARY;
+                    privacyButton.layout.sizing = {CLAY_SIZING_GROW(), CLAY_SIZING_FIXED(56)};
+                    CLAY(clayton->settingsPrivacyOptionsClick.clayId, privacyButton)
+                    {
+                        CLAY_TEXT(clayton->txl(TXL_PRIVACY_OPTIONS), CLAY_TEXT_CONFIG(buttonCfg));
+                    }
+                }
+#endif
+
+#if defined(TARGET_OS_IPHONE) && TARGET_OS_IPHONE
+                Clay_ElementDeclaration policyButton = CLAY_THEME_BTN_PRIMARY;
+                policyButton.layout.sizing = {CLAY_SIZING_GROW(), CLAY_SIZING_FIXED(56)};
+                CLAY(clayton->settingsPrivacyPolicyClick.clayId, policyButton)
+                {
+                    CLAY_TEXT(clayton->txl(TXL_PRIVACY_POLICY), CLAY_TEXT_CONFIG(buttonCfg));
+                }
+#endif
 
                 if (clayton->secretMenuUnlock.unlocked)
                 {

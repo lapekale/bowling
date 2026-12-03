@@ -45,6 +45,10 @@
 #include "../settings/settings_clay.h"
 #include "language_clay.h"
 #include "menu_clay.h"
+#if defined(TARGET_OS_IPHONE) && TARGET_OS_IPHONE
+extern "C" void PlatformAds_ShowPrivacyOptions(void);
+extern "C" void Platform_OpenPrivacyPolicy(void);
+#endif
 // Keep this small; we statically allocate in WindowStack.
 #ifndef WINDOW_STACK_MAX
 #define WINDOW_STACK_MAX 10
@@ -2306,6 +2310,22 @@ inline bool WindowStack::processSettingsWindowEvent(
         settings->highDetailsEnabled = !settings->highDetailsEnabled;
         return true;
     }
+
+#if defined(TARGET_OS_IPHONE) && TARGET_OS_IPHONE
+    if (isClaytonClicked(&clayton->settingsPrivacyOptionsClick, e))
+    {
+        PlatformAds_ShowPrivacyOptions();
+        return true;
+    }
+#endif
+
+#if defined(TARGET_OS_IPHONE) && TARGET_OS_IPHONE
+    if (isClaytonClicked(&clayton->settingsPrivacyPolicyClick, e))
+    {
+        Platform_OpenPrivacyPolicy();
+        return true;
+    }
+#endif
 
     if (clayton->secretMenuUnlock.unlocked && isClaytonClicked(&clayton->settingsPatchedYmfmClick, e))
     {

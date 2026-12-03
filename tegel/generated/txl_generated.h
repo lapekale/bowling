@@ -129,6 +129,8 @@ enum TxlKey
     TXL_ATTEMPTS_FMT,
     TXL_RANGE_FMT,
     TXL_GAME_SETTINGS_TITLE,
+    TXL_PRIVACY_OPTIONS,
+    TXL_PRIVACY_POLICY,
     TXL_HIGH_DETAILS,
     TXL_HIGH_DETAILS_HELP,
     TXL_PATCHED_YMFM,
@@ -594,8 +596,8 @@ static constexpr const char *g_txl_en_us[TXL_KEY_COUNT] = {
     "ENERGY",
     "Not enough energy. Gather crystals.",
     "Do you want to continue to play bowling?",
-    "Welcome to this bowling game.",
-    "Click READY to focus the game canvas.",
+    "Welcome to Angel Ball.",
+    "Knock down pins, score strikes and defeat the angels.",
     "READY",
     "SELECT ANGEL",
     "SELECT BOT",
@@ -657,6 +659,8 @@ static constexpr const char *g_txl_en_us[TXL_KEY_COUNT] = {
     "Attempts: %d",
     "Range: %d-%d",
     "Game Settings",
+    "Ad privacy choices",
+    "Privacy policy",
     "High details",
     "Extra visual detail and decorative effects",
     "Patched YMFM",
@@ -1123,8 +1127,8 @@ static constexpr const char *g_txl_lt_lt[TXL_KEY_COUNT] = {
     "NITRATAI",
     "Stinga nitratų!",
     "Ar norite tęsti?",
-    "Sveiki atvykę į šį boulingo žaidimą.",
-    "Spustelėkite TĘSTI, kad sugrįžtumėte į žaidimą.",
+    "Sveiki atvykę į „Angel Ball“.",
+    "Numuškite kėglius, pelnykite straikus ir įveikite angelus.",
     "TĘSTI",
     "PASIRINKTI ANGELĄ",
     "PASIRINKTI BOTĄ",
@@ -1186,6 +1190,8 @@ static constexpr const char *g_txl_lt_lt[TXL_KEY_COUNT] = {
     "Bandymai: %d",
     "Diapazonas: %d–%d",
     "Žaidimo nustatymai",
+    "Reklamų privatumo pasirinkimai",
+    "Privatumo politika",
     "Daugiau detalių",
     "Papildomos vaizdo detalės ir dekoratyvūs efektai",
     "Pataisytas YMFM",
@@ -1587,7 +1593,7 @@ static constexpr const char *g_txl_lt_lt[TXL_KEY_COUNT] = {
     "prieš %d metus",
 };
 
-static constexpr const char *g_txl_chars_lt_lt = "MENIUČytaiPmoksKlbpnjAJOS LYGRDĖTĄŠĮVŽregduŲūų:%.1f/0ėzv(+,ž)-B$ąŪ!ę?įšĘčZc–F;53>„“wHCxh246789\n—\"#";
+static constexpr const char *g_txl_chars_lt_lt = "MENIUČytaiPmoksKlbpnjAJOS LYGRDĖTĄŠĮVŽregduŲūų:%.1f/0ėzv(+,ž)-B$ąŪ!ę?į„“šĘčZc–F;53>wHCxh246789\n—\"#";
 
 static constexpr const char *g_txl_jp_jp[TXL_KEY_COUNT] = {
     "メニュー",
@@ -1652,8 +1658,8 @@ static constexpr const char *g_txl_jp_jp[TXL_KEY_COUNT] = {
     "エネルギー",
     "エネルギーが足りません。ジェムを集めてください。",
     "ボウリングを続けますか？",
-    "このボウリングゲームへようこそ。",
-    "「レディー」を押してゲーム画面に戻ります。",
+    "Angel Ballへようこそ。",
+    "ピンを倒し、ストライクを決めて、天使たちに勝とう。",
     "レディー",
     "エンジェルを選択",
     "対戦相手を選択",
@@ -1715,6 +1721,8 @@ static constexpr const char *g_txl_jp_jp[TXL_KEY_COUNT] = {
     "試行回数: %d",
     "範囲: %d～%d",
     "ゲーム設定",
+    "広告のプライバシー設定",
+    "プライバシーポリシー",
     "高画質",
     "画面の装飾と追加の視覚効果",
     "改良版YMFM",
@@ -2116,7 +2124,7 @@ static constexpr const char *g_txl_jp_jp[TXL_KEY_COUNT] = {
     "%d年前",
 };
 
-static constexpr const char *g_txl_chars_jp_jp = "メニューチトリアル言語キャンペレベをやり直す勝利敗北中断スコク時間戻るもう一度プイなし練習デバ共有ゲム設定ラッカジ広告管理ポサからのお知せへ進む: %.1f/0貯金(低+)-d、毎日ログ休暇はあまん残分終了s（現地刻）今でと件報酬$入荷ごに回後読み込見紹介ミ選択英国本ウド曲オボショハフタナエネギが足。ェ集めてください続け？こよそ「ィ」押画面対戦相手切替え売却元価格損失益在使用所持ぐ購空合セ品質変更モ緊急停止SDLァ音楽量状態マ情最大ダ減衰滑再資不れ済たっ良！近全上ヤ初記録試行数範囲～高装飾追加視覚効果改版YMF実験的速源声起動性能解析計測結5秒表示3期化\n除含消去新確認PWAブビ公開>接き適ngelBa人発者制作ザ文章私べ携帯電話内蔵好わば同じ自基礎OpGmrtoVywHu宝箱CixEJhcテ投げ皆感謝軽球重当狙転kピ番ろ引放右移左況前取目標ノ点2ゼ登場風力砂漠警4ガ氷硝子郊外6ケ領域街7犬8木材ゾ森林9謁洞窟ち工白墓灰色車輪廃墟座天パ荒牛火炎ズ極河吹雪星ず雲宇宙虚ホUツ雷巨根世界樹影深淵ヌ路特異潮ヴ負策個必要爆散滅生存凍備配置補充完次算少倒注塗強石増稲妻危険防衛敵攻撃打破壊得意妨害跳ね満未可以口物群衆遊び差獲挑始途：守護到達出該値削決迷魂門来符学尽百道尋つ運ぬ届固閉ざ舎別鍵静待腕会先ぶ項触卒業端反応噛ど方向部半三二ほ響ぼ央保離線側事苦立眼下眠導望修戸誇才救罪偽奪揺冴軌穏覆跡乾野渇ふぎ塞油乳香潤清焼真裂隙傷横避板降光刃雨痛返砕蓄鳴与代宿激逃熱耐寒約束落身崩万支留胎逸冷割町ひ窓歩務平和教片裁厳呼彼商訪ぞ店張己正収穫晶隠越秘盗黄燃吸惜走抜陰鉱山々枝予成伐姿阻役末女底闇迎疫病胸暗王輝慈悲祈掘明渡熟機関養炉称何秤載悪獄壁法災翼貸煙昇塔答据古債帰閃死連継受魔?編位#週月年";
+static constexpr const char *g_txl_chars_jp_jp = "メニューチトリアル言語キャンペレベをやり直す勝利敗北中断スコク時間戻るもう一度プイなし練習デバ共有ゲム設定ラッカジ広告管理ポサからのお知せへ進む: %.1f/0貯金(低+)-d、毎日ログ休暇はあまん残分終了s（現地刻）今でと件報酬$入荷ごに回後読み込見紹介ミ選択英国本ウド曲オボショハフタナエネギが足。ェ集めてください続け？AngelBaよこそピ倒決天使たちィ対戦相手切替え売却元価格損失益在用所持ぐ購空合セ品質変更モ緊急停止SDLァ音楽量状態マ情最大ダ減衰滑押再資不れ済っ良！近全上ヤ初記録試行数範囲～高画面装飾追加視覚効果改版YMF実験的速源声起動性能解析計測結5秒表示3期化\n除含消去新確認PWブビ公開>接き適人発者制作ザ文章私べ携帯電話内蔵好わば同じ自基礎OpGmrtoVywHu宝箱CixEJhcテ投げ皆感謝軽球重当狙転k番ろ引放右移左況前取目標ノ点2ゼ登場風力砂漠警4ガ氷硝子郊外6ケ領域街7犬8木材ゾ森林9謁洞窟工白墓灰色車輪廃墟座パ荒牛火炎ズ極河吹雪星ず雲宇宙虚ホUツ雷巨根世界樹影深淵ヌ路特異潮ヴ負策個必要爆散滅生存凍備配置補充完次算少注塗強石増稲妻危険防衛敵攻撃打破壊得意妨害跳ね満未可以口物群衆遊び差獲挑始途：守護到達出該値削迷魂門来符学尽百道尋つ運ぬ届固閉ざ舎別鍵静待腕会先ぶ項触卒業端反応噛ど方向部半三二ほ響ぼ央保離線側事苦立眼下眠導望修戸誇才救罪偽奪揺冴軌穏覆跡乾野渇ふぎ塞油乳香潤清焼真裂隙傷横避板降光刃雨痛返砕蓄鳴与代宿激逃熱耐寒約束落身崩万支留胎逸冷割町ひ窓歩務平和教片裁厳呼彼商訪ぞ店張己正収穫晶隠越秘盗黄燃吸惜走抜陰鉱山々枝予成伐姿阻役末女底闇迎疫病胸暗王輝慈悲祈掘明渡熟機関養炉称何秤載悪獄壁法災翼貸煙昇塔答据古債帰閃死連継受魔?編位#週月年";
 
 static constexpr const char *g_txl_zh_cn[TXL_KEY_COUNT] = {
     "菜单",
@@ -2181,8 +2189,8 @@ static constexpr const char *g_txl_zh_cn[TXL_KEY_COUNT] = {
     "能量",
     "能量不足。拾取宝石。",
     "你想继续打保龄球吗？",
-    "欢迎来到这款保龄球游戏。",
-    "点击“准备”以聚焦游戏画面。",
+    "欢迎来到《Angel Ball》。",
+    "击倒球瓶、打出全中，战胜天使。",
     "准备",
     "选择天使",
     "选择对手",
@@ -2244,6 +2252,8 @@ static constexpr const char *g_txl_zh_cn[TXL_KEY_COUNT] = {
     "尝试次数：%d",
     "范围：%d-%d",
     "游戏设置",
+    "广告隐私选项",
+    "隐私政策",
     "高细节",
     "更多画面细节和装饰特效",
     "改进版 YMFM",
@@ -2645,5 +2655,5 @@ static constexpr const char *g_txl_zh_cn[TXL_KEY_COUNT] = {
     "%d年前",
 };
 
-static constexpr const char *g_txl_chars_zh_cn = "菜单作弊教程语言战役关卡重开胜利失败退出最高分通时间返回玩始无练习设备共享游戏置音轨编辑制名广告管理赞助商的话继续观看积：%.1f /0储（低获+）-d，每日登录假期进行中当前没有剩余小钟结束s本地今距离还需金币奖励$次补货后休领取加载宣传选择Englih文立陶宛声歌曲油道球库店自由赛再试一能量不足。拾宝石你想打保龄吗？欢迎来到这款点击“准”以聚焦画面天使对手切换售得比原价亏损收益用存即购买已个形象为空未解锁过正在频模式合成器闭急停SDL缓冲乐状态图信息大带衰减滑度推力新上额暂刚数入错局！超了近排榜家第吧尝范围细节更多和装饰特效改版YMF实验性速；将启动析帧耗及5秒计报3恢复厂会清除包括记、符\n应检查PWA网站安构建发布要…是可>线请连接络法服务只页支持《eBa》独者创序美术字均我完所都己机内如果喜也同角色基础型OpGmrtoVywHu箱CxJc别感谢位测并投人精彩轻全部瞄质给旋与路公斤转咬普稀史诗说目标把尽向拉现放右移左先掉里碑达2西风电场沙漠警4玻璃冰霓虹课郊区6伯之境7塔狗8木材森林9水晶觐见洞窟喙煤气工白墓园灰撒弗城市轮废墟座烬荒牛强烈焰滚火钩炼狱怒凤凰升霜寒意极漂川暴雪王星尘云宇宙虚黑U氙光藤蔓雷橡泰坦根世界树暗影深渊归零子奇潮汐礁海妖维神谕偏调至弯拖少爆炸蒸扛闪瓶冻巡逻署激活氮充满骷髅命住下两倒受整让起松层磨难该必须才格集块砖混凝土枚但险防守敌方攻变狠破障三阻挡刻弹它快于栏添口故事刺师群控确定否步途卫生首级门总输码架去稍删认碍迷魂研百寻莫侥幸欺心愿依然紧此走志沉寂且吾学堂耐知或另钥闯既而采乃直相脚等待修消被讲几颗毕业很好端算随恭反像样参响屏幕做就朝某条约半二长覆盖着明显些馆身窗们何往任跟那从袋侧亮吃曾落默藏其若引傲骨掷眼底资拯救罪妄早占据稳锋芒循漫温旧痕渴灼遍壅塞亦负乳香涂抹涤烧骄撞便旁隙留伤弧免困却干燥润苦碎雨般痛予片眠圆环施唤醒舍审令迸鸣称裂毁炽焚断避霆热浪飞许诺夺万物凭灵孕育处皆谨疏忽仍预倾扇越彼岸掌疆职责绝非太平碰篇钮裁导终严酷召容迟他各秉按赴艰谁孽竟化尚踏苏窃黄燃抽份板骤穿辛携阴矿井拥斩枝叶逐真伐渐拦末护索染瘟疫功写君耀因怜悯祈求交封熟养炉又盗私秤恶外众盈送降翼浓烟颓矜答判债注视凡诸踪唯静亡历遂拒忠诚魔?仅#周月年";
+static constexpr const char *g_txl_chars_zh_cn = "菜单作弊教程语言战役关卡重开胜利失败退出最高分通时间返回玩始无练习设备共享游戏置音轨编辑制名广告管理赞助商的话继续观看积：%.1f /0储（低获+）-d，每日登录假期进行中当前没有剩余小钟结束s本地今距离还需金币奖励$次补货后休领取加载宣传选择Englih文立陶宛声歌曲油道球库店自由赛再试一能量不足。拾宝石你想打保龄吗？欢迎来到《AeBa》击倒瓶、全天使准对手切换售得比原价亏损收益用存即购买已个形象为空未解锁过正在频模式合成器闭急停SDL缓冲乐状态图信息大带衰减滑度推力新上额暂刚数入错局！超了近排榜家第吧尝范围隐私项政策细节更多画面和装饰特效改版YMF实验性速；将启动析帧耗及5秒计报3恢复厂会清除包括记符\n应检查PW网站安构建发布要…是可>线请连接络法服务只页支持独者创序美术字均我完所都己机内如果喜也以同角色基础型OpGmrtoVywHu箱CxJc别感谢位测并投人精彩轻部瞄质给旋与路公斤转咬普稀史诗说目标把尽向拉现放右移左先掉里碑达2西风电场沙漠警4玻璃冰霓虹课郊区6伯之境7塔狗8木材森林9水晶觐见洞窟喙煤气工白墓园灰撒弗城市轮废墟座烬荒牛强烈焰滚火钩炼狱怒凤凰升霜寒意极漂川暴雪王星尘云宇宙虚黑U氙光藤蔓雷橡泰坦根世界树暗影深渊归零子奇点潮汐礁海妖维神谕偏调至弯拖这少爆炸蒸扛闪冻巡逻署激活氮充满骷髅命住下两受整让起松层磨难该必须才格集块砖混凝土枚但险防守敌方攻变狠破障三阻挡刻弹它快于栏添口故事刺师群控确定否步途卫生首级门总输码架去稍删认碍迷魂研百寻莫侥幸欺心愿依然紧此走志沉寂且吾学堂耐知或另钥闯既而采乃直相脚等待修消被讲几颗毕业很好端算随恭反像样参响屏幕做就朝某条约半二长覆盖着明显些馆身窗们何往任跟那从袋侧亮吃曾落默藏其若引傲骨掷眼底资拯救罪妄早占据稳锋芒循漫温旧痕焦渴灼遍壅塞亦负乳香涂抹涤烧骄撞便旁隙留伤弧免困却干燥润苦碎雨般痛予片眠圆环施唤醒舍审令迸鸣称裂毁炽焚断避霆热浪飞许诺夺万物凭灵孕育处皆谨疏忽仍预倾扇越彼岸掌疆职责绝非太平碰篇钮裁导终严酷召容迟他各秉按赴艰谁孽竟化尚踏苏窃黄燃抽份板骤穿辛携阴矿井拥斩枝叶逐真伐渐拦末护索染瘟疫功写君耀因怜悯祈求交封熟养炉又盗秤恶外众盈送降翼浓烟颓矜答判债注视凡诸踪唯静亡历遂拒忠诚魔?仅#周月年";
 

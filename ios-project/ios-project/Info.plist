@@ -9,6 +9,8 @@
 	<string>$(ADMOB_IOS_LOSS_UNIT)</string>
 	<key>MoneyRewardAdUnitID</key>
 	<string>$(ADMOB_IOS_REWARDED_UNIT)</string>
+	<key>NSUserTrackingUsageDescription</key>
+	<string>Allow Angel Ball and its advertising partners to show and measure more relevant ads.</string>
 	<key>SKAdNetworkItems</key>
 	<array>
 		<dict>
@@ -20,6 +22,18 @@
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
 		<false/>
+		<key>UISceneConfigurations</key>
+		<dict>
+			<key>UIWindowSceneSessionRoleApplication</key>
+			<array>
+				<dict>
+					<key>UISceneConfigurationName</key>
+					<string>Default Configuration</string>
+					<key>UISceneDelegateClassName</key>
+					<string>SDLUIKitSceneDelegate</string>
+				</dict>
+			</array>
+		</dict>
 	</dict>
 	<key>UILaunchScreen</key>
 	<dict/>

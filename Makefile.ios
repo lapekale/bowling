@@ -43,6 +43,7 @@ $(VERSION_HEADER): FORCE $(VERSION_SCRIPT)
 SYSROOT=iphoneos
 #SYSROOT=iphonesimulator
 sdl2:
+	bash scripts/apply_sdl_ios27_scenes_patch.sh
 	#-DCMAKE_OSX_SYSROOT=iphoneos \
 	rm -rf build/ios/sdl2
 	mkdir -p build/ios/sdl2
@@ -52,11 +53,12 @@ sdl2:
 		-DCMAKE_SYSTEM_NAME=iOS \
         -DCMAKE_OSX_SYSROOT=$(SYSROOT) \
 		-DCMAKE_OSX_ARCHITECTURES=arm64 \
-		-DCMAKE_OSX_DEPLOYMENT_TARGET=12.0 \
+		-DCMAKE_OSX_DEPLOYMENT_TARGET=15.0 \
 		-DCMAKE_INSTALL_PREFIX=$(PWD)/build/ios/usr \
 		-DSDL_SHARED=OFF \
 		-DSDL_STATIC=ON \
 		-DSDL_TEST=OFF \
+		-DSDL_HIDAPI=OFF \
 		$(PWD)/3rdparty/SDL && \
 	make -j && \
 	make install
@@ -72,7 +74,7 @@ jolt:
 		-DCMAKE_SYSTEM_NAME=iOS \
         -DCMAKE_OSX_SYSROOT=$(SYSROOT) \
 		-DCMAKE_OSX_ARCHITECTURES=arm64 \
-		-DCMAKE_OSX_DEPLOYMENT_TARGET=13.0 \
+		-DCMAKE_OSX_DEPLOYMENT_TARGET=15.0 \
 		-DENABLE_BITCODE=OFF \
 		-DUSE_ASSERTS=ON \
 		-DTARGET_SAMPLES=OFF \

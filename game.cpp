@@ -13051,8 +13051,7 @@ static inline void BallShop_RebuildShopCarousel(UserContext *usr)
     Carousel_ClearItems(&usr->carousel);
     const bool offerReward =
         !usr->ballShop.rewardCardConsumedThisOpen &&
-        AdPolicy_CanOfferMoneyAd(usr->adPolicy, usr->ballShop.stockBucketId) &&
-        Game_MoneyRewardReady();
+        AdPolicy_CanOfferMoneyAd(usr->adPolicy, usr->ballShop.stockBucketId);
     if (offerReward)
     {
         CatalogItem reward{};
@@ -13132,8 +13131,7 @@ static inline void BallShop_SyncVisibleCarousel(UserContext *usr)
     const bool rewardAvailable =
         usr->ballShop.activeTab == BallShopTab_SHOP &&
         !usr->ballShop.rewardCardConsumedThisOpen &&
-        AdPolicy_CanOfferMoneyAd(usr->adPolicy, usr->ballShop.stockBucketId) &&
-        Game_MoneyRewardReady();
+        AdPolicy_CanOfferMoneyAd(usr->adPolicy, usr->ballShop.stockBucketId);
 
     const bool needsRebuild =
         !usr->ballShop.carouselValid ||
@@ -20193,6 +20191,8 @@ void vtx::init(vtx::VertexContext *ctx)
     initClaytonClick(&usr->clayton.minigameCrowdControlClick, "minigameCrowdControl");
     initClaytonClick(&usr->clayton.settingsCloseClick, "settingsClose");
     initClaytonClick(&usr->clayton.settingsHighDetailsClick, "settingsHighDetails");
+    initClaytonClick(&usr->clayton.settingsPrivacyOptionsClick, "settingsPrivacyOptions");
+    initClaytonClick(&usr->clayton.settingsPrivacyPolicyClick, "settingsPrivacyPolicy");
     initClaytonClick(&usr->clayton.settingsPatchedYmfmClick, "settingsPatchedYmfm");
     initClaytonClick(&usr->clayton.settingsPerformanceAnalysisClick, "settingsPerformanceAnalysis");
     initClaytonClick(&usr->clayton.settingsResetCampaignClick, "settingsResetCampaign");
@@ -31118,12 +31118,16 @@ END_LINE:
             {
                 usr->clayton.shopActionEnabled = rewardCardSelected
                     ? !usr->moneyRewardInFlight &&
-                      AdPolicy_CanOfferMoneyAd(usr->adPolicy, usr->ballShop.stockBucketId)
+                      AdPolicy_CanOfferMoneyAd(usr->adPolicy, usr->ballShop.stockBucketId) &&
+                      Game_MoneyRewardReady()
                     : !selectedShopBallLost && usr->carousel.bank >= usr->carousel.items[idx].price;
                 if (rewardCardSelected &&
                     (usr->moneyRewardInFlight || usr->ballShop.removingCardActive))
                     usr->clayton.shopDisabledActionLabel =
                         Txl_Get(usr->language, TXL_REWARD_LOADING);
+                else if (rewardCardSelected && !Game_MoneyRewardReady())
+                    usr->clayton.shopDisabledActionLabel =
+                        Txl_Get(usr->language, TXL_NOT_AVAILABLE);
                 if (selectedShopBallLost)
                     usr->clayton.shopDisabledActionLabel = "LOST";
             }

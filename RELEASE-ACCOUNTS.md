@@ -29,6 +29,7 @@ Tick each box after confirming it in the relevant account. Store account ownersh
 
 ## Ads and browser release
 
+- **AdMob account:** `lukas.normantas@gmail.com` (confirmed by the account owner on 1 December 2026; Gmail may display the address without the dot).
 - [ ] In [AdMob](https://admob.google.com/), create or confirm the publisher account and add separate Android and iOS apps. Link each to its supported store listing for review and full ad-serving eligibility. [AdMob setup guide](https://support.google.com/admob/answer/9989980).
 - [ ] In [AdSense](https://www.google.com/adsense/start/), check the site review and separate [H5 Games Ads application](https://support.google.com/adsense/answer/1705831). Both were recorded as pending in October; verify their current status.
 - [ ] For a browser release, upload the game through the chosen site host's deployment flow and serve `ads.txt` at the site root. The repository does not identify a verified live upload destination.

@@ -221,6 +221,8 @@ struct Clayton
     Clayton_Click minigameCrowdControlClick;
     Clayton_Click settingsCloseClick;
     Clayton_Click settingsHighDetailsClick;
+    Clayton_Click settingsPrivacyOptionsClick;
+    Clayton_Click settingsPrivacyPolicyClick;
     Clayton_Click settingsPatchedYmfmClick;
     Clayton_Click settingsPerformanceAnalysisClick;
     Clayton_Click settingsResetCampaignClick;

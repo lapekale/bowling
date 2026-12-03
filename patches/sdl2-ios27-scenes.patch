@@ -1,0 +1,99 @@
+diff --git a/src/video/uikit/SDL_uikitappdelegate.h b/src/video/uikit/SDL_uikitappdelegate.h
+index c40dae079..c614bc36e 100644
+--- a/src/video/uikit/SDL_uikitappdelegate.h
++++ b/src/video/uikit/SDL_uikitappdelegate.h
+@@ -35,6 +35,7 @@
+ + (NSString *)getAppDelegateClassName;
+ 
+ - (void)hideLaunchScreen;
++- (void)postFinishLaunch;
+ 
+ /* This property is marked as optional, and is only intended to be used when
+  * the app's UI is storyboard-based. SDL is not storyboard-based, however
+@@ -44,4 +45,8 @@
+ 
+ @end
+ 
++@interface SDLUIKitSceneDelegate : UIResponder<UIWindowSceneDelegate>
+++ (UIWindowScene *)activeWindowScene;
++@end
++
+ /* vi: set ts=4 sw=4 expandtab: */
+diff --git a/src/video/uikit/SDL_uikitappdelegate.m b/src/video/uikit/SDL_uikitappdelegate.m
+index 8fd4c7101..cfd24a980 100644
+--- a/src/video/uikit/SDL_uikitappdelegate.m
++++ b/src/video/uikit/SDL_uikitappdelegate.m
+@@ -343,6 +343,31 @@ static UIImage *SDL_LoadLaunchImageNamed(NSString *name, int screenh)
+ 
+ @end
+ 
++static UIWindowScene *sdlActiveWindowScene;
++
++@implementation SDLUIKitSceneDelegate
++
+++ (UIWindowScene *)activeWindowScene
++{
++    return sdlActiveWindowScene;
++}
++
++- (void)scene:(UIScene *)scene willConnectToSession:(UISceneSession *)session options:(UISceneConnectionOptions *)options
++{
++    (void)session;
++    (void)options;
++    if (![scene isKindOfClass:[UIWindowScene class]]) return;
++    sdlActiveWindowScene = (UIWindowScene *)scene;
++    [[SDLUIKitDelegate sharedAppDelegate] performSelector:@selector(postFinishLaunch) withObject:nil afterDelay:0.0];
++}
++
++- (void)sceneDidDisconnect:(UIScene *)scene
++{
++    if (scene == sdlActiveWindowScene) sdlActiveWindowScene = nil;
++}
++
++@end
++
+ @implementation SDLUIKitDelegate {
+     UIWindow *launchWindow;
+ }
+@@ -464,11 +489,21 @@ static UIImage *SDL_LoadLaunchImageNamed(NSString *name, int screenh)
+                         SDL_IdleTimerDisabledChanged, NULL);
+ 
+     SDL_SetMainReady();
+-    [self performSelector:@selector(postFinishLaunch) withObject:nil afterDelay:0.0];
+-
+     return YES;
+ }
+ 
++- (UISceneConfiguration *)application:(UIApplication *)application
++    configurationForConnectingSceneSession:(UISceneSession *)session
++    options:(UISceneConnectionOptions *)options
++{
++    (void)application;
++    (void)options;
++    UISceneConfiguration *configuration = [UISceneConfiguration configurationWithName:@"Default Configuration"
++                                                                          sessionRole:session.role];
++    configuration.delegateClass = [SDLUIKitSceneDelegate class];
++    return configuration;
++}
++
+ - (UIWindow *)window
+ {
+     SDL_VideoDevice *_this = SDL_GetVideoDevice();
+diff --git a/src/video/uikit/SDL_uikitwindow.m b/src/video/uikit/SDL_uikitwindow.m
+index ff3cb859d..7ecc50e68 100644
+--- a/src/video/uikit/SDL_uikitwindow.m
++++ b/src/video/uikit/SDL_uikitwindow.m
+@@ -204,7 +204,12 @@ int UIKit_CreateWindow(_THIS, SDL_Window *window)
+ 
+         /* ignore the size user requested, and make a fullscreen window */
+         /* !!! FIXME: can we have a smaller view? */
+-        UIWindow *uiwindow = [[SDL_uikitwindow alloc] initWithFrame:data.uiscreen.bounds];
++        UIWindowScene *windowScene = [SDLUIKitSceneDelegate activeWindowScene];
++        if (!windowScene) {
++            return SDL_SetError("No active iOS window scene");
++        }
++        UIWindow *uiwindow = [[SDL_uikitwindow alloc] initWithWindowScene:windowScene];
++        uiwindow.frame = windowScene.coordinateSpace.bounds;
+ 
+         /* put the window on an external display if appropriate. */
+         if (data.uiscreen != [UIScreen mainScreen]) {

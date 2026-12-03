@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Angel Ball Privacy Policy</title>
+  <style>
+    body { font: 1rem/1.6 system-ui, sans-serif; max-width: 48rem; margin: 2rem auto; padding: 0 1.25rem; color: #202124; }
+    h1, h2 { line-height: 1.25; }
+    a { color: #1558a6; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Angel Ball Privacy Policy</h1>
+    <p>Last updated: 1 December 2026</p>
+    <p>Angel Ball is a bowling game. This policy explains how game data and advertising information are handled in the iOS app.</p>
+
+    <h2>Game data stored on your device</h2>
+    <p>The game saves settings, progress and songs you create with its music tracker on your device so they remain available between sessions. The game does not require an account to play. You can remove locally stored game data by deleting the app; an iOS backup may retain a copy according to your device settings.</p>
+
+    <h2>Advertising and consent</h2>
+    <p>Angel Ball uses Google Mobile Ads to show interstitial and optional rewarded advertisements. Google's advertising services may process information such as device and advertising identifiers, IP address, app interactions and diagnostic information to deliver, measure and protect ads. The exact information used depends on your device settings, region and consent choices. Google explains its practices in its <a href="https://policies.google.com/privacy">Privacy Policy</a> and <a href="https://policies.google.com/technologies/partner-sites">How Google uses information from sites or apps that use its services</a>.</p>
+    <p>Where required, the app asks for an advertising privacy choice before requesting ads. You can revisit those choices through <strong>Settings → Ad privacy choices</strong> when that option is available. If the app is not permitted to request ads, it does not request interstitial or rewarded ads. Choosing against personalised advertising does not necessarily remove all ads.</p>
+    <p>On supported iOS versions, Angel Ball also asks whether you allow tracking across other companies' apps and websites for advertising. If you decline, the game requests limited ads without the device's advertising identifier. You can change this permission later in iOS Settings. This Apple permission is separate from the advertising privacy choices above.</p>
+
+    <h2>Sharing and retention</h2>
+    <p>Advertising information is processed by Google and its advertising partners according to the choices presented in the consent message. We do not receive a copy of your locally saved game progress or tracker songs through the advertising integration. Google's retention and deletion practices are described in its policies linked above.</p>
+
+    <h2>Children</h2>
+    <p>Angel Ball is intended for teenagers and adults, and is not directed at younger children. The game does not ask players for their age or require an account. It includes advertising as described above; parents and guardians can use their device's app and content controls to manage access.</p>
+
+    <h2>Changes and contact</h2>
+    <p>We may update this policy when the app or its services change. The date above shows the latest revision. For privacy questions, use the button below to reveal the contact email address.</p>
+    <button id="privacy-contact" type="button">Show contact email</button>
+  </main>
+  <script>
+    document.getElementById('privacy-contact').addEventListener('click', function () {
+      const address = String.fromCharCode(108,117,107,97,115,46,110,111,114,109,97,110,116,97,115,64,103,109,97,105,108,46,99,111,109);
+      const text = document.createElement('span');
+      text.textContent = address;
+      this.replaceWith(text);
+    });
+  </script>
+</body>
+</html>

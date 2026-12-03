@@ -2,10 +2,11 @@
 #include <atomic>
 #include <SDL_syswm.h>
 #import <UIKit/UIKit.h>
+#import <AppTrackingTransparency/AppTrackingTransparency.h>
 #import <GoogleMobileAds/GoogleMobileAds.h>
+#import <UserMessagingPlatform/UserMessagingPlatform.h>
 
-static void TrackerIosLossAdsStart(void);
-static void TrackerIosMoneyRewardAdsStart(void);
+static void TrackerIosAdsStart(void);
 
 #define GLM_ENABLE_EXPERIMENTAL
 #define GLM_FORCE_STD140
@@ -157,8 +158,7 @@ extern "C" int SDL_main(int argc, char* argv[]) {
     }
 
     vtx::init(&g_ctx);
-    TrackerIosLossAdsStart();
-    TrackerIosMoneyRewardAdsStart();
+    TrackerIosAdsStart();
 
     g_ctx.shouldContinue = true;
     while (g_ctx.shouldContinue) {
@@ -252,6 +252,7 @@ static UIViewController *TrackerTopViewController(void)
 @property(nonatomic, assign) BOOL loading;
 @property(nonatomic, assign) BOOL presenting;
 @property(nonatomic, assign) NSTimeInterval loadedAt;
+@property(nonatomic, assign) BOOL retryScheduled;
 + (instancetype)shared;
 - (void)start;
 - (void)showInterstitial;
@@ -268,6 +269,7 @@ static UIViewController *TrackerTopViewController(void)
 
 - (void)loadAd
 {
+    if (!UMPConsentInformation.sharedInstance.canRequestAds) return;
     if (self.ad || self.loading) return;
     self.loading = YES;
     NSString *unitID = [NSBundle.mainBundle objectForInfoDictionaryKey:@"LossInterstitialAdUnitID"];
@@ -278,6 +280,7 @@ static UIViewController *TrackerTopViewController(void)
         self.loading = NO;
         if (error) {
             NSLog(@"Loss interstitial unavailable: %@", error.localizedDescription);
+            [self scheduleRetry];
             return;
         }
         self.ad = ad;
@@ -286,14 +289,28 @@ static UIViewController *TrackerTopViewController(void)
     }];
 }
 
+- (void)scheduleRetry
+{
+    if (self.retryScheduled) return;
+    self.retryScheduled = YES;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(60 * NSEC_PER_SEC)),
+                   dispatch_get_main_queue(), ^{
+        self.retryScheduled = NO;
+        [self loadAd];
+    });
+}
+
 - (void)start
 {
-    [GADMobileAds.sharedInstance startWithCompletionHandler:nil];
     [self loadAd];
 }
 
 - (void)showInterstitial
 {
+    if (!UMPConsentInformation.sharedInstance.canRequestAds) {
+        Game_OnInterstitialFinished();
+        return;
+    }
     // Google's loaded interstitials expire after one hour. Never hold up the
     // current result or retry while waiting for an ad.
     if (self.ad && NSDate.date.timeIntervalSince1970 - self.loadedAt > 3600.0) {
@@ -338,11 +355,6 @@ static UIViewController *TrackerTopViewController(void)
 }
 @end
 
-static void TrackerIosLossAdsStart(void)
-{
-    dispatch_async(dispatch_get_main_queue(), ^{ [[TrackerLossAdManager shared] start]; });
-}
-
 extern "C" void PlatformAds_ShowInterstitial(void)
 {
     dispatch_async(dispatch_get_main_queue(), ^{ [[TrackerLossAdManager shared] showInterstitial]; });
@@ -357,6 +369,7 @@ static std::atomic<bool> g_moneyRewardAdReady{false};
 @property(nonatomic, assign) BOOL loading;
 @property(nonatomic, assign) BOOL presenting;
 @property(nonatomic, assign) NSTimeInterval loadedAt;
+@property(nonatomic, assign) BOOL retryScheduled;
 + (instancetype)shared;
 - (void)start;
 - (void)show;
@@ -373,6 +386,7 @@ static std::atomic<bool> g_moneyRewardAdReady{false};
 
 - (void)loadAd
 {
+    if (!UMPConsentInformation.sharedInstance.canRequestAds) return;
     if (self.ad || self.loading) return;
     NSString *unitID = [NSBundle.mainBundle objectForInfoDictionaryKey:@"MoneyRewardAdUnitID"];
     if (!unitID.length) return;
@@ -382,6 +396,7 @@ static std::atomic<bool> g_moneyRewardAdReady{false};
         self.loading = NO;
         if (error) {
             NSLog(@"Money reward ad unavailable: %@", error.localizedDescription);
+            [self scheduleRetry];
             return;
         }
         self.ad = ad;
@@ -391,10 +406,26 @@ static std::atomic<bool> g_moneyRewardAdReady{false};
     }];
 }
 
+- (void)scheduleRetry
+{
+    if (self.retryScheduled) return;
+    self.retryScheduled = YES;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(60 * NSEC_PER_SEC)),
+                   dispatch_get_main_queue(), ^{
+        self.retryScheduled = NO;
+        [self loadAd];
+    });
+}
+
 - (void)start { [self loadAd]; }
 
 - (void)show
 {
+    if (!UMPConsentInformation.sharedInstance.canRequestAds) {
+        g_moneyRewardAdReady.store(false, std::memory_order_release);
+        Game_OnMoneyRewardFinished();
+        return;
+    }
     if (self.ad && NSDate.date.timeIntervalSince1970 - self.loadedAt > 3600.0)
     {
         self.ad = nil;
@@ -453,9 +484,161 @@ extern "C" void PlatformAds_ShowMoneyReward(void)
     dispatch_async(dispatch_get_main_queue(), ^{ [[TrackerMoneyRewardAdManager shared] show]; });
 }
 
-static void TrackerIosMoneyRewardAdsStart(void)
+static std::atomic<bool> g_privacyOptionsRequired{false};
+static BOOL g_trackingRequestPending = NO;
+static BOOL g_trackingRetryScheduled = NO;
+static unsigned g_trackingRequestAttempts = 0;
+
+static void TrackerIosStartEligibleAds(void);
+
+static void TrackerIosRetryTrackingRequest(void)
 {
-    dispatch_async(dispatch_get_main_queue(), ^{ [[TrackerMoneyRewardAdManager shared] start]; });
+    if (g_trackingRetryScheduled) return;
+    g_trackingRetryScheduled = YES;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.0 * NSEC_PER_SEC)),
+                   dispatch_get_main_queue(), ^{
+        g_trackingRetryScheduled = NO;
+        TrackerIosStartEligibleAds();
+    });
+}
+
+static void TrackerIosStartEligibleAds(void)
+{
+    if (![NSThread isMainThread]) {
+        dispatch_async(dispatch_get_main_queue(), ^{ TrackerIosStartEligibleAds(); });
+        return;
+    }
+    if (!UMPConsentInformation.sharedInstance.canRequestAds) {
+        g_moneyRewardAdReady.store(false, std::memory_order_release);
+        return;
+    }
+    BOOL trackingAllowed = NO;
+    if (@available(iOS 14.0, *)) {
+        ATTrackingManagerAuthorizationStatus status = ATTrackingManager.trackingAuthorizationStatus;
+        NSLog(@"ATT status=%ld appState=%ld attempts=%u", (long)status,
+              (long)UIApplication.sharedApplication.applicationState, g_trackingRequestAttempts);
+        if (status == ATTrackingManagerAuthorizationStatusNotDetermined &&
+            g_trackingRequestAttempts < 3) {
+            if (g_trackingRequestPending) return;
+            if (UIApplication.sharedApplication.applicationState != UIApplicationStateActive) {
+                TrackerIosRetryTrackingRequest();
+                return;
+            }
+            g_trackingRequestPending = YES;
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.75 * NSEC_PER_SEC)),
+                           dispatch_get_main_queue(), ^{
+                if (UIApplication.sharedApplication.applicationState != UIApplicationStateActive) {
+                    g_trackingRequestPending = NO;
+                    TrackerIosRetryTrackingRequest();
+                    return;
+                }
+                if (ATTrackingManager.trackingAuthorizationStatus !=
+                    ATTrackingManagerAuthorizationStatusNotDetermined) {
+                    g_trackingRequestPending = NO;
+                    TrackerIosStartEligibleAds();
+                    return;
+                }
+                ++g_trackingRequestAttempts;
+                [ATTrackingManager requestTrackingAuthorizationWithCompletionHandler:^(ATTrackingManagerAuthorizationStatus result) {
+                    dispatch_async(dispatch_get_main_queue(), ^{
+                        NSLog(@"ATT request completed with status=%ld", (long)result);
+                        g_trackingRequestPending = NO;
+                        if (result == ATTrackingManagerAuthorizationStatusNotDetermined &&
+                            g_trackingRequestAttempts < 3) {
+                            TrackerIosRetryTrackingRequest();
+                        } else {
+                            TrackerIosStartEligibleAds();
+                        }
+                    });
+                }];
+            });
+            return;
+        }
+        trackingAllowed = status == ATTrackingManagerAuthorizationStatusAuthorized;
+    }
+    GADRequestConfiguration *adConfiguration = GADMobileAds.sharedInstance.requestConfiguration;
+    if (trackingAllowed) {
+        [[NSUserDefaults standardUserDefaults] removeObjectForKey:@"gad_has_consent_for_cookies"];
+        [adConfiguration setPublisherFirstPartyIDEnabled:YES];
+        adConfiguration.publisherPrivacyPersonalizationState =
+            GADPublisherPrivacyPersonalizationStateDefault;
+    } else {
+        [[NSUserDefaults standardUserDefaults] setInteger:0 forKey:@"gad_has_consent_for_cookies"];
+        [adConfiguration setPublisherFirstPartyIDEnabled:NO];
+        adConfiguration.publisherPrivacyPersonalizationState =
+            GADPublisherPrivacyPersonalizationStateDisabled;
+    }
+    static BOOL sdkStarted = NO;
+    if (!sdkStarted) {
+        sdkStarted = YES;
+        [GADMobileAds.sharedInstance startWithCompletionHandler:nil];
+    }
+    [[TrackerLossAdManager shared] start];
+    [[TrackerMoneyRewardAdManager shared] start];
+}
+
+static void TrackerIosAdsStart(void)
+{
+    dispatch_async(dispatch_get_main_queue(), ^{
+        UMPRequestParameters *parameters = [UMPRequestParameters new];
+        [UMPConsentInformation.sharedInstance
+            requestConsentInfoUpdateWithParameters:parameters
+            completionHandler:^(NSError *updateError) {
+                if (updateError)
+                    NSLog(@"Consent information unavailable: %@", updateError.localizedDescription);
+                g_privacyOptionsRequired.store(
+                    UMPConsentInformation.sharedInstance.privacyOptionsRequirementStatus ==
+                        UMPPrivacyOptionsRequirementStatusRequired,
+                    std::memory_order_release);
+                if (updateError) {
+                    TrackerIosStartEligibleAds();
+                    return;
+                }
+                [UMPConsentForm loadAndPresentIfRequiredFromViewController:TrackerTopViewController()
+                    completionHandler:^(NSError *formError) {
+                        if (formError)
+                            NSLog(@"Consent form unavailable: %@", formError.localizedDescription);
+                        TrackerIosStartEligibleAds();
+                    }];
+            }];
+    });
+}
+
+extern "C" bool PlatformAds_PrivacyOptionsRequired(void)
+{
+    return g_privacyOptionsRequired.load(std::memory_order_acquire);
+}
+
+extern "C" void PlatformAds_ShowPrivacyOptions(void)
+{
+    dispatch_async(dispatch_get_main_queue(), ^{
+        if (UMPConsentInformation.sharedInstance.privacyOptionsRequirementStatus !=
+            UMPPrivacyOptionsRequirementStatusRequired) return;
+        [UMPConsentForm presentPrivacyOptionsFormFromViewController:TrackerTopViewController()
+            completionHandler:^(NSError *error) {
+                if (error)
+                    NSLog(@"Privacy options unavailable: %@", error.localizedDescription);
+                g_privacyOptionsRequired.store(
+                    UMPConsentInformation.sharedInstance.privacyOptionsRequirementStatus ==
+                        UMPPrivacyOptionsRequirementStatusRequired,
+                    std::memory_order_release);
+                TrackerIosStartEligibleAds();
+            }];
+    });
+}
+
+extern "C" void Platform_OpenPrivacyPolicy(void)
+{
+    dispatch_async(dispatch_get_main_queue(), ^{
+        NSURL *url = [NSURL URLWithString:@"https://angelballs.netlify.app/privacy.html"];
+        if (!url) {
+            NSLog(@"Privacy policy URL is invalid");
+            return;
+        }
+        [UIApplication.sharedApplication openURL:url options:@{} completionHandler:^(BOOL success) {
+            if (!success) NSLog(@"Privacy policy URL could not be opened");
+        }];
+    });
 }
 
 extern "C" void Tracker_NativeOpenSongFile(void)
