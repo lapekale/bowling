@@ -13,10 +13,11 @@ ACTIVITY := org.libsdl.app.TrackerActivity
 DEBUG_APK := $(ANDROID_PROJECT)/app/build/outputs/apk/debug/app-debug.apk
 BENCHMARK_APK := $(ANDROID_PROJECT)/app/build/outputs/apk/benchmark/app-benchmark.apk
 RELEASE_APK := $(ANDROID_PROJECT)/app/build/outputs/apk/release/app-release-unsigned.apk
+RELEASE_AAB := $(ANDROID_PROJECT)/app/build/outputs/bundle/release/app-release.aab
 
 .DEFAULT_GOAL := help
 .PHONY: help open devices wireless restart-adb pair connect disconnect check-device \
-        build build-debug build-benchmark build-release build-all prepare-offline verify-offline \
+        build build-debug build-benchmark build-release build-aab build-aab-inspect verify-aab build-all prepare-offline verify-offline \
         install install-debug install-benchmark install-apk \
         run deploy deploy-debug deploy-benchmark stop logs logcat apks
 
@@ -26,6 +27,9 @@ help:
 	@echo '  build-debug          Build the debuggable APK'
 	@echo '  build-benchmark      Build the optimized, debug-signed APK (default build)'
 	@echo '  build-release        Build an unsigned release APK'
+	@echo '  build-aab            Build and verify a signed release AAB with normal lint checks'
+	@echo '  build-aab-inspect    Build an inspection AAB with release lint skipped'
+	@echo '  verify-aab           Verify the release AAB signature'
 	@echo '  build-all            Build all three variants offline'
 	@echo '  prepare-offline      Run while online once to cache all three variants'
 	@echo '  verify-offline       Check that all three variants build without internet'
@@ -59,6 +63,20 @@ build-benchmark:
 build-release:
 	cd "$(ANDROID_PROJECT)" && ./gradlew :app:assembleRelease $(GRADLE_ARGS)
 	@echo "Unsigned release APK: $(RELEASE_APK)"
+
+build-aab:
+	@test -f "$(ANDROID_ROOT)/.private/android-upload.properties" && test -f "$(ANDROID_ROOT)/.private/angel-ball-upload.jks" || { echo 'Create the protected upload key and signing properties first.' >&2; exit 1; }
+	cd "$(ANDROID_PROJECT)" && ./gradlew :app:bundleRelease $(GRADLE_ARGS)
+	@$(MAKE) -f "$(ANDROID_ROOT)/Makefile.android" verify-aab
+	@echo "Signed release AAB: $(RELEASE_AAB)"
+
+verify-aab:
+	@test -f "$(RELEASE_AAB)" || { echo 'No release AAB found.' >&2; exit 1; }
+	@jarsigner -verify "$(RELEASE_AAB)" 2>/dev/null | grep -F 'jar verified.'
+
+build-aab-inspect:
+	cd "$(ANDROID_PROJECT)" && ./gradlew :app:bundleRelease -x :app:lintVitalRelease $(GRADLE_ARGS)
+	@echo "Inspection AAB (release lint skipped): $(RELEASE_AAB)"
 
 build-all:
 	cd "$(ANDROID_PROJECT)" && ./gradlew :app:assembleDebug :app:assembleBenchmark :app:assembleRelease $(GRADLE_ARGS)

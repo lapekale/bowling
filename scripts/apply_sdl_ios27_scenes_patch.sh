@@ -4,10 +4,8 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "$0")/.." && pwd)"
 sdl_dir="$repo_root/3rdparty/SDL"
 patch_file="$repo_root/patches/sdl2-ios27-scenes.patch"
+source_copy="$repo_root/build/ios/sdl2-source"
 
-if git -C "$sdl_dir" apply --reverse --check "$patch_file" >/dev/null 2>&1; then
-    exit 0
-fi
-
-git -C "$sdl_dir" apply --check "$patch_file"
-git -C "$sdl_dir" apply "$patch_file"
+mkdir -p "$source_copy"
+rsync -a --delete --exclude=.git "$sdl_dir/" "$source_copy/"
+patch -d "$source_copy" -p1 < "$patch_file"

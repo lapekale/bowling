@@ -45,7 +45,7 @@
 #include "../settings/settings_clay.h"
 #include "language_clay.h"
 #include "menu_clay.h"
-#if defined(TARGET_OS_IPHONE) && TARGET_OS_IPHONE
+#if (defined(TARGET_OS_IPHONE) && TARGET_OS_IPHONE) || defined(__ANDROID__) || defined(ANDROID)
 extern "C" void PlatformAds_ShowPrivacyOptions(void);
 extern "C" void Platform_OpenPrivacyPolicy(void);
 #endif
@@ -2311,7 +2311,7 @@ inline bool WindowStack::processSettingsWindowEvent(
         return true;
     }
 
-#if defined(TARGET_OS_IPHONE) && TARGET_OS_IPHONE
+#if (defined(TARGET_OS_IPHONE) && TARGET_OS_IPHONE) || defined(__ANDROID__) || defined(ANDROID)
     if (isClaytonClicked(&clayton->settingsPrivacyOptionsClick, e))
     {
         PlatformAds_ShowPrivacyOptions();
@@ -2319,7 +2319,7 @@ inline bool WindowStack::processSettingsWindowEvent(
     }
 #endif
 
-#if defined(TARGET_OS_IPHONE) && TARGET_OS_IPHONE
+#if (defined(TARGET_OS_IPHONE) && TARGET_OS_IPHONE) || defined(__ANDROID__) || defined(ANDROID)
     if (isClaytonClicked(&clayton->settingsPrivacyPolicyClick, e))
     {
         Platform_OpenPrivacyPolicy();

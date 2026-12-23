@@ -82,3 +82,45 @@ extern "C" void PlatformAds_ShowInterstitial(void)
     if (cls) env->DeleteLocalRef(cls);
     env->DeleteLocalRef(activity);
 }
+
+static bool CallActivityBool(const char *method)
+{
+    auto *env = static_cast<JNIEnv *>(SDL_AndroidGetJNIEnv());
+    jobject activity = static_cast<jobject>(SDL_AndroidGetActivity());
+    if (!env || !activity) return false;
+    jclass cls = env->GetObjectClass(activity);
+    jmethodID id = cls ? env->GetMethodID(cls, method, "()Z") : nullptr;
+    const bool result = id && env->CallBooleanMethod(activity, id);
+    if (env->ExceptionCheck()) env->ExceptionClear();
+    if (cls) env->DeleteLocalRef(cls);
+    env->DeleteLocalRef(activity);
+    return result;
+}
+
+static void CallActivityVoid(const char *method)
+{
+    auto *env = static_cast<JNIEnv *>(SDL_AndroidGetJNIEnv());
+    jobject activity = static_cast<jobject>(SDL_AndroidGetActivity());
+    if (!env || !activity) return;
+    jclass cls = env->GetObjectClass(activity);
+    jmethodID id = cls ? env->GetMethodID(cls, method, "()V") : nullptr;
+    if (id) env->CallVoidMethod(activity, id);
+    if (env->ExceptionCheck()) env->ExceptionClear();
+    if (cls) env->DeleteLocalRef(cls);
+    env->DeleteLocalRef(activity);
+}
+
+extern "C" bool PlatformAds_PrivacyOptionsRequired(void)
+{
+    return CallActivityBool("isPrivacyOptionsRequired");
+}
+
+extern "C" void PlatformAds_ShowPrivacyOptions(void)
+{
+    CallActivityVoid("showPrivacyOptions");
+}
+
+extern "C" void Platform_OpenPrivacyPolicy(void)
+{
+    CallActivityVoid("openPrivacyPolicy");
+}

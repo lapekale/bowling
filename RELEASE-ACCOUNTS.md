@@ -12,10 +12,10 @@ Tick each box after confirming it in the relevant account. Store account ownersh
 ## Android — Google Play
 
 - [ ] **PAY HERE — US$25 once if registering:** Create or confirm a [Google Play Console developer account](https://play.google.com/console/signup). Complete identity, contact and payment-profile setup. [Google's account guide](https://support.google.com/googleplay/android-developer/answer/6112435).
-- [ ] In [Play Console](https://play.google.com/console/), create the app with Android package `dev.luke10x.angelballs`. Confirm the package name before the first upload. [Create-app guide](https://support.google.com/googleplay/android-developer/answer/9859152).
+- [x] In [Play Console](https://play.google.com/console/), create the app with Android package `dev.luke10x.angelballs`. The version 2 AAB is uploaded to a closed testing draft. [Create-app guide](https://support.google.com/googleplay/android-developer/answer/9859152).
 - [ ] Complete the store listing, contact details, app content, privacy policy, data safety and ads declarations.
-- [ ] Create and protect an upload key, enrol in Play App Signing, and build a signed release **AAB**. This is still incomplete in [TODO-ANDROID.md](TODO-ANDROID.md).
-- [ ] Upload the `.aab` in **Play Console → Test and release → Testing → Internal testing**. Install the Play-distributed build and review the pre-launch results. [Testing guide](https://support.google.com/googleplay/android-developer/answer/9845334).
+- [x] Create and protect an upload key, enrol in Play App Signing, and build a signed release **AAB**. Back up the ignored `.private/angel-ball-upload.jks` and `.private/android-upload.properties` securely. See [TODO-ANDROID.md](TODO-ANDROID.md).
+- [ ] Finish the uploaded **closed testing** draft: select countries or regions and testers, then send the release for review. Install the Play-distributed build and review the pre-launch results. [Testing guide](https://support.google.com/googleplay/android-developer/answer/9845334).
 - [ ] Meet any testing requirements shown for this account, then submit a release in **Play Console → Test and release → Production**. [Release guide](https://support.google.com/googleplay/android-developer/answer/9859348).
 
 ## iPhone and iPad — App Store

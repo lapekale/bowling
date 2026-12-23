@@ -4,7 +4,7 @@
 #include "../clayton/claytheme.h"
 #include "settings.h"
 
-#if defined(TARGET_OS_IPHONE) && TARGET_OS_IPHONE
+#if (defined(TARGET_OS_IPHONE) && TARGET_OS_IPHONE) || defined(__ANDROID__) || defined(ANDROID)
 extern "C" bool PlatformAds_PrivacyOptionsRequired(void);
 #endif
 
@@ -240,7 +240,7 @@ inline void buildSettingsWindowClay(Clayton *clayton, GameSettings *settings)
                     }
                 }
 
-#if defined(TARGET_OS_IPHONE) && TARGET_OS_IPHONE
+#if (defined(TARGET_OS_IPHONE) && TARGET_OS_IPHONE) || defined(__ANDROID__) || defined(ANDROID)
                 if (PlatformAds_PrivacyOptionsRequired())
                 {
                     Clay_ElementDeclaration privacyButton = CLAY_THEME_BTN_PRIMARY;
@@ -252,7 +252,7 @@ inline void buildSettingsWindowClay(Clayton *clayton, GameSettings *settings)
                 }
 #endif
 
-#if defined(TARGET_OS_IPHONE) && TARGET_OS_IPHONE
+#if (defined(TARGET_OS_IPHONE) && TARGET_OS_IPHONE) || defined(__ANDROID__) || defined(ANDROID)
                 Clay_ElementDeclaration policyButton = CLAY_THEME_BTN_PRIMARY;
                 policyButton.layout.sizing = {CLAY_SIZING_GROW(), CLAY_SIZING_FIXED(56)};
                 CLAY(clayton->settingsPrivacyPolicyClick.clayId, policyButton)

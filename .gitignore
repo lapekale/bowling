@@ -1,6 +1,7 @@
 /3rdparty/imgui/
 /imgui.ini
 /tmp/
+/.private/
 /build/
 /**/.DS_Store
 /**/*.blend1

@@ -325,9 +325,6 @@ static inline void Game_ShowMoneyReward(SDL_AudioDeviceID audioDevice)
 #include <TargetConditionals.h>
 #endif
 
-using Clock = std::chrono::high_resolution_clock;
-using TimePoint = std::chrono::time_point<Clock>;
-using Seconds = std::chrono::duration<double>;
 
 struct RuneGuardPinPose
 {
@@ -1084,6 +1081,10 @@ struct UserContext
     bool schoolDone = false;
     int campaignLevelIndex = 1; // 1-based into kCampaignLevels
     int campaignPlayedLevelIndex = 1; // Snapshot before victory advances progress.
+    bool campaignPullbackLearned = false;
+    bool campaignPullbackReleaseGreen = false;
+    bool campaignPullbackReleaseCentered = false;
+    float campaignPullbackRelease01 = 0.0f;
     int campaignStartStoryLevelShown = 0;
     int campaignStartStoryAttemptCountAtSetup = 0;
     int pendingCampaignEndStoryId = 0;
@@ -1280,6 +1281,7 @@ struct UserContext
     bool pendingModeChange = false;
     GameMode pendingMode = GameMode::SOLO;
     GameMode trackerReturnMode = GameMode::SOLO;
+    Phase trackerReturnPhase = Phase::IDLE;
 
     // Vs enemy (computer) turn state. Keep all state on UserContext (no file-scope globals).
     TurnOwner turnOwner = TurnOwner::PLAYER;
@@ -1414,7 +1416,6 @@ struct UserContext
     FpsCounter fpsCounter;
     FrameProfileGraph frameProfileGraph;
     uint64_t lastFrameTime = 0;
-    TimePoint last = Clock::now();
     uint64_t totalFrames = 0;
     bool iosDeferredSoundInitDone = false;
 
@@ -3491,12 +3492,33 @@ static inline void BuildSchoolMassHud(UserContext *usr)
     );
 }
 
-static inline void BuildSchoolAimPullHud(UserContext *usr)
+static inline bool Campaign_FirstPullGuideVisible(const UserContext *usr)
 {
-    const float pull01 = glm::clamp(usr->school.aimPull01, 0.0f, 1.0f);
+    return usr->playerRoute == PlayerRoute::CAMPAIGN &&
+        usr->campaignPlayedLevelIndex == 1 &&
+        !usr->campaignPullbackLearned &&
+        (usr->gameMode == UserContext::GameMode::SOLO ||
+         usr->gameMode == UserContext::GameMode::BOT) &&
+        !IsEnemyTurn(usr) &&
+        (usr->phase == UserContext::Phase::IDLE ||
+         usr->phase == UserContext::Phase::AIM ||
+         usr->phase == UserContext::Phase::SWING);
+}
+
+static inline void BuildAimPullHud(UserContext *usr, bool schoolLesson)
+{
+    const float pull01 = schoolLesson
+        ? (usr->phase == UserContext::Phase::AIM
+            ? glm::clamp(usr->school.aimPull01, 0.0f, 1.0f) : 0.0f)
+        : (usr->phase == UserContext::Phase::SWING ? usr->campaignPullbackRelease01
+           : usr->phase == UserContext::Phase::AIM
+               ? glm::clamp(-usr->enjoy.renderNdc.y, 0.0f, 1.0f) : 0.0f);
     const bool pulledEnough = pull01 >= SchoolAimTuning::PULL_ENOUGH_THRESHOLD;
-    const bool ready = pulledEnough && usr->school.aimCenteredEnough;
-    const bool moveToCenter = pulledEnough && !usr->school.aimCenteredEnough;
+    const bool centeredEnough = schoolLesson ? usr->school.aimCenteredEnough
+        : usr->phase == UserContext::Phase::SWING ? usr->campaignPullbackReleaseCentered
+        : fabsf(usr->enjoy.ndc.x) <= SchoolAimTuning::CENTER_X_MAX_ABS;
+    const bool ready = pulledEnough && centeredEnough;
+    const bool moveToCenter = pulledEnough && !centeredEnough;
     Clay_String label = usr->clayton.txl(TXL_PULL_BALL_BACK);
     if (ready)
         label = usr->clayton.txl(TXL_LET_IT_GO_NOW);
@@ -10796,6 +10818,11 @@ static inline void RuneFreeze_Tick(UserContext *usr, float dt)
     const uint16_t directHits = usr->phy.consume_direct_ball_pin_hit_mask();
     if (directHits != 0u)
     {
+        if (usr->playerRoute == PlayerRoute::CAMPAIGN &&
+            usr->campaignPlayedLevelIndex == 1 &&
+            !IsEnemyTurn(usr) && usr->campaignPullbackReleaseGreen)
+            usr->campaignPullbackLearned = true;
+
         // Apply the player's loser assistance to the actual ball-to-pin impact.
         // The launch buff is applied when the ball is released; this completes
         // the separate hit buff on the direct contacts recorded by physics.
@@ -13051,7 +13078,8 @@ static inline void BallShop_RebuildShopCarousel(UserContext *usr)
     Carousel_ClearItems(&usr->carousel);
     const bool offerReward =
         !usr->ballShop.rewardCardConsumedThisOpen &&
-        AdPolicy_CanOfferMoneyAd(usr->adPolicy, usr->ballShop.stockBucketId);
+        AdPolicy_CanOfferMoneyAd(usr->adPolicy, usr->ballShop.stockBucketId) &&
+        Game_MoneyRewardReady();
     if (offerReward)
     {
         CatalogItem reward{};
@@ -13131,7 +13159,8 @@ static inline void BallShop_SyncVisibleCarousel(UserContext *usr)
     const bool rewardAvailable =
         usr->ballShop.activeTab == BallShopTab_SHOP &&
         !usr->ballShop.rewardCardConsumedThisOpen &&
-        AdPolicy_CanOfferMoneyAd(usr->adPolicy, usr->ballShop.stockBucketId);
+        AdPolicy_CanOfferMoneyAd(usr->adPolicy, usr->ballShop.stockBucketId) &&
+        Game_MoneyRewardReady();
 
     const bool needsRebuild =
         !usr->ballShop.carouselValid ||
@@ -14546,6 +14575,10 @@ static inline void Campaign_ApplyCurrentLevelSetup(UserContext *usr, bool resetS
     const CampaignLevelConfig cfg = Campaign_CurrentLevel(usr);
     const int campaignAttemptIdx = glm::clamp(usr->campaignLevelIndex, 1, kCampaignLevelCount) - 1;
     usr->campaignPlayedLevelIndex = cfg.levelNumber;
+    usr->campaignPullbackLearned = false;
+    usr->campaignPullbackReleaseGreen = false;
+    usr->campaignPullbackReleaseCentered = false;
+    usr->campaignPullbackRelease01 = 0.0f;
     usr->campaignStartStoryAttemptCountAtSetup = glm::max(
         0,
         usr->campaignLevelAttempts[campaignAttemptIdx]
@@ -16241,6 +16274,7 @@ static inline void EnterTracker(UserContext *usr)
         usr->gameMode != UserContext::GameMode::SCHOOL)
     {
         usr->trackerReturnMode = usr->gameMode;
+        usr->trackerReturnPhase = usr->phase;
     }
     usr->gameMode = UserContext::GameMode::TRACKER;
     usr->phase = UserContext::Phase::IDLE;
@@ -16290,7 +16324,7 @@ static inline void ExitTracker(UserContext *usr)
     Tracker_SaveCustomSongToStorage(usr);
     Tracker_Close(&usr->tracker);
     usr->gameMode = usr->trackerReturnMode;
-    usr->phase = UserContext::Phase::IDLE;
+    usr->phase = usr->trackerReturnPhase;
 }
 
 static inline void Tracker_SyncCursorFromSound(UserContext *usr)
@@ -20613,6 +20647,16 @@ void vtx::init(vtx::VertexContext *ctx)
 void vtx::loop(vtx::VertexContext *ctx)
 {
     UserContext *usr = static_cast<UserContext *>(ctx->usrptr);
+#ifndef __EMSCRIPTEN__
+    // Some native hosts do not honour the swap interval (including iPad apps
+    // running on Mac). Pace the loop itself so it never exceeds 60 FPS.
+    using FrameClock = std::chrono::steady_clock;
+    static FrameClock::time_point nextFrameStart{};
+    const auto now = FrameClock::now();
+    if (now < nextFrameStart)
+        std::this_thread::sleep_until(nextFrameStart);
+    nextFrameStart = FrameClock::now() + std::chrono::nanoseconds(16'666'667);
+#endif
     Loyalty_CheckNewDay(usr);
     AdPolicy_Tick(usr);
 
@@ -20696,23 +20740,6 @@ void vtx::loop(vtx::VertexContext *ctx)
         usr->loyaltyWindowPending = false;
     }
     AppInactiveOverlayRepairOrClear(usr);
-
-    // usr->phase= UserContext::Phase::THROW;
-#if !defined(__EMSCRIPTEN__) && defined(TARGET_OS_MAC) && TARGET_OS_MAC && !TARGET_OS_IOS && !TARGET_IPHONE_SIMULATOR
-    if (true)
-    {
-        TimePoint now = Clock::now();
-        Seconds dt = now - usr->last;
-        const double targetDelta = 1.0 / 20.0;
-        if (dt.count() < targetDelta)
-        {
-            double sleepTime = targetDelta - dt.count();
-            std::this_thread::sleep_for(Seconds(sleepTime) - Seconds(0.001f));
-            return;
-        }
-        usr->last = now;
-    }
-#endif
 
     usr->sound.setAudioCallbackProfiling(usr->settings.performanceAnalysisEnabled);
 #ifdef __EMSCRIPTEN__
@@ -24084,9 +24111,27 @@ swing_checks_done:
     {
         if (phaseTrans != UserContext::PhaseTrans::TRANS_NONE)
         {
+
+	            if (phaseTrans == UserContext::PhaseTrans::TRANS_AIM_TO_SWING ||
+	                phaseTrans == UserContext::PhaseTrans::TRANS_AIM_TO_THROW)
+	            {
+	                if (Campaign_FirstPullGuideVisible(usr))
+	                {
+	                    usr->campaignPullbackRelease01 =
+	                        glm::clamp(-usr->enjoy.renderNdc.y, 0.0f, 1.0f);
+	                    usr->campaignPullbackReleaseCentered =
+	                        fabsf(usr->enjoy.ndc.x) <= SchoolAimTuning::CENTER_X_MAX_ABS;
+	                    usr->campaignPullbackReleaseGreen =
+	                        usr->campaignPullbackRelease01 >= SchoolAimTuning::PULL_ENOUGH_THRESHOLD &&
+	                        usr->campaignPullbackReleaseCentered;
+	                }
+	            }
 	            if (phaseTrans == UserContext::PhaseTrans::TRANS_IDLE_TO_AIM)
 	            {
 	                usr->phase = UserContext::Phase::AIM;
+	                usr->campaignPullbackReleaseGreen = false;
+	                usr->campaignPullbackRelease01 = 0.0f;
+	                usr->campaignPullbackReleaseCentered = false;
 	
 	                usr->pivotPoint = Scene_PivotPoint(usr->scene);
 	                usr->phy.change_pivot_point(usr->pivotPoint);
@@ -25198,6 +25243,8 @@ swing_checks_done:
                                         // double-score across resets/phase transitions.
                                         usr->school.aimQualifiedThisThrow = false;
                                         usr->school.aimPullEnough = false;
+                                        usr->school.aimPull01 = 0.0f;
+                                        usr->school.aimCenteredEnough = true;
                                     }
 		                    }
 
@@ -29815,7 +29862,7 @@ END_LINE:
                             {
                                 if (usr->school.selectedLesson == 1)
                                 {
-                                    BuildSchoolAimPullHud(usr);
+                                    BuildAimPullHud(usr, true);
                                 }
                                 else if (usr->school.selectedLesson == 2)
                                 {
@@ -29851,9 +29898,23 @@ END_LINE:
                         ) {};
                     }
 
+                    if (Campaign_FirstPullGuideVisible(usr))
+                    {
+                        CLAY(CLAY_ID("CampaignFirstPullMeterRow"),
+                             {.layout = {
+                                  .sizing = {CLAY_SIZING_GROW(), CLAY_SIZING_FIT()},
+                                  .padding = {.top = portraitPadding, .bottom = portraitPadding},
+                                  .childAlignment = {CLAY_ALIGN_X_CENTER, CLAY_ALIGN_Y_CENTER},
+                              }})
+                        {
+                            BuildAimPullHud(usr, false);
+                        }
+                    }
+
 	                    if (usr->gameMode != UserContext::GameMode::TRACKER &&
                             usr->gameMode != UserContext::GameMode::SCHOOL &&
-                            usr->gameMode != UserContext::GameMode::MINIGAME)
+                            usr->gameMode != UserContext::GameMode::MINIGAME &&
+                            !Campaign_FirstPullGuideVisible(usr))
 	                    {
 	                        CLAY(
 	                            CLAY_ID("MenuAndShopRow"),
@@ -30919,7 +30980,9 @@ END_LINE:
                         .offset = {0.0f, 10.0f},
                         .parentId = (usr->gameMode == UserContext::GameMode::SCHOOL
                                          ? CLAY_ID("SchoolHintAnchor")
-                                         : CLAY_ID("MenuAndShopRow")).id,
+                                         : Campaign_FirstPullGuideVisible(usr)
+                                             ? CLAY_ID("CampaignFirstPullMeterRow")
+                                             : CLAY_ID("MenuAndShopRow")).id,
                         .zIndex = 60,
                         .pointerCaptureMode = CLAY_POINTER_CAPTURE_MODE_PASSTHROUGH,
                         .attachPoints = {CLAY_ATTACH_POINT_CENTER_TOP, CLAY_ATTACH_POINT_CENTER_BOTTOM},
@@ -30931,6 +30994,36 @@ END_LINE:
             {
                 CLAY_TEXT(toastText, CLAY_TEXT_CONFIG(toastCfg));
             }
+        }
+
+        const bool showSchoolAimFinger =
+            usr->gameMode == UserContext::GameMode::SCHOOL &&
+            usr->school.selectedLesson == 1 &&
+            usr->school.aimLessonPoints == 0;
+        if ((Campaign_FirstPullGuideVisible(usr) || showSchoolAimFinger) &&
+            usr->phase == UserContext::Phase::IDLE &&
+            usr->windowStack.count == 0 && !usr->dialog.active &&
+            !usr->shouldShowShop)
+        {
+            // Both pullback introductions use the existing spin lesson finger image.
+            const float iconSize = 48.0f;
+            const float swipe01 = fmodf(usr->rawTime, 1.6f) / 1.6f;
+            usr->clayton.schoolSpinFingerImage.opacity =
+                (swipe01 < 0.8f) ? 0.9f : (1.0f - swipe01) * 4.5f;
+            CLAY(CLAY_ID("AimPullFingerGuide"),
+                 {
+                     .layout = {.sizing = {CLAY_SIZING_FIXED(iconSize), CLAY_SIZING_FIXED(iconSize)}},
+                     .image = {.imageData = &usr->clayton.schoolSpinFingerImage},
+                     .floating = {
+                         .offset = {(float)ctx->screenWidth * 0.5f - iconSize * 0.5f,
+                                    (float)ctx->screenHeight * (0.55f + 0.15f * swipe01)},
+                         .parentId = CLAY_ID("Root").id,
+                         .zIndex = 61,
+                         .pointerCaptureMode = CLAY_POINTER_CAPTURE_MODE_PASSTHROUGH,
+                         .attachPoints = {CLAY_ATTACH_POINT_LEFT_TOP, CLAY_ATTACH_POINT_LEFT_TOP},
+                         .attachTo = CLAY_ATTACH_TO_ELEMENT_WITH_ID,
+                     },
+                 }) {};
         }
 
         if (usr->gameMode == UserContext::GameMode::SCHOOL &&

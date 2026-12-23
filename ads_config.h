@@ -29,8 +29,8 @@
 #define ADS_H5_HOUSE_PROMO_WHILE_PENDING 1
 
 // Game rules shown in the cheat-only Ad Manager window.
-#define ADS_CREDIT_INITIAL 20 
-#define ADS_CREDIT_MAX 20 
+#define ADS_CREDIT_INITIAL 10
+#define ADS_CREDIT_MAX 10
 #define ADS_CREDIT_DAILY_LOGIN_BONUS 10
 #define ADS_CREDIT_BUCKET_SIZE 5 
 #define ADS_CREDIT_BUCKET_WIN_BONUS 0 // Disabled for now

@@ -2,6 +2,15 @@ plugins {
     id 'com.android.application'   // MUST have this for 'android { }' block
 }
 
+// Keep the upload key and passwords outside version control. A local release
+// build is signed when this ignored file exists; inspection builds can remain
+// unsigned on other machines.
+def uploadSigningFile = rootProject.file('../.private/android-upload.properties')
+def uploadSigning = new Properties()
+if (uploadSigningFile.isFile()) {
+    uploadSigningFile.withInputStream { uploadSigning.load(it) }
+}
+
 // Read the C++ source of truth directly; Android Studio and Gradle need no
 // separate key file or manual sync step.
 def adsConfig = [:]
@@ -20,6 +29,16 @@ android {
     namespace "dev.luke10x.angelballs"
     ndkVersion "27.0.12077973"
     compileSdkVersion 36
+    signingConfigs {
+        upload {
+            if (uploadSigningFile.isFile()) {
+                storeFile rootProject.file('../.private/angel-ball-upload.jks')
+                storePassword uploadSigning.getProperty('storePassword')
+                keyAlias uploadSigning.getProperty('keyAlias')
+                keyPassword uploadSigning.getProperty('keyPassword')
+            }
+        }
+    }
     defaultConfig {
         applicationId "dev.luke10x.angelballs"
 
@@ -28,9 +47,9 @@ android {
         resValue 'string', 'admob_loss_unit', adsConfig.ADS_TEST_ANDROID_INTERSTITIAL_ID
         resValue 'string', 'admob_rewarded_unit', adsConfig.ADS_TEST_ANDROID_REWARDED_ID
 
-        minSdkVersion 21
+        minSdkVersion 24
         targetSdkVersion 36
-        versionCode 1
+        versionCode 2
         versionName "1.0"
         // 👇 This makes sure libc++_shared.so is packaged into the APK
             externalNativeBuild {
@@ -59,6 +78,9 @@ android {
     }
     buildTypes {
         release {
+            if (uploadSigningFile.isFile()) {
+                signingConfig signingConfigs.upload
+            }
             resValue 'string', 'admob_app_id', adsConfig.ADS_ANDROID_APP_ID
             resValue 'string', 'admob_loss_unit', adsConfig.ADS_ANDROID_INTERSTITIAL_ID
             resValue 'string', 'admob_rewarded_unit', adsConfig.ADS_ANDROID_REWARDED_ID
@@ -94,8 +116,9 @@ tasks.configureEach {
 
 dependencies {
     implementation fileTree(include: ['*.jar'], dir: 'libs')
-    // v23 keeps the game's Android 5 (API 21) minimum while adding AdMob.
+    // Ads SDK version 23 remains compatible with the game's API 24 minimum.
     implementation 'com.google.android.gms:play-services-ads:23.6.0'
+    implementation 'com.google.android.ump:user-messaging-platform:3.0.0'
 }
 // externalNativeBuild {
 //     cmake {

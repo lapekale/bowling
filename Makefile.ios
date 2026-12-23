@@ -59,7 +59,7 @@ sdl2:
 		-DSDL_STATIC=ON \
 		-DSDL_TEST=OFF \
 		-DSDL_HIDAPI=OFF \
-		$(PWD)/3rdparty/SDL && \
+		$(PWD)/build/ios/sdl2-source && \
 	make -j && \
 	make install
 

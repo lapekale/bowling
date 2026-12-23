@@ -32,6 +32,9 @@ import com.google.android.gms.ads.interstitial.InterstitialAd;
 import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback;
 import com.google.android.gms.ads.rewarded.RewardedAd;
 import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback;
+import com.google.android.ump.ConsentInformation;
+import com.google.android.ump.ConsentRequestParameters;
+import com.google.android.ump.UserMessagingPlatform;
 
 /** Android document picker bridge for tracker songs. No storage permission is needed. */
 public class TrackerActivity extends SDLActivity {
@@ -48,6 +51,8 @@ public class TrackerActivity extends SDLActivity {
     private volatile long moneyRewardAdLoadedAtMillis;
     private boolean moneyRewardAdLoading;
     private boolean adsInitialized;
+    private ConsentInformation consentInformation;
+    private volatile boolean privacyOptionsRequired;
     private static native void nativeInterstitialShown();
     private static native void nativeInterstitialFinished();
     private static native void nativeMoneyRewardEarned();
@@ -62,11 +67,77 @@ public class TrackerActivity extends SDLActivity {
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
             getWindow().setAttributes(attributes);
         }
+        requestAdConsent();
+    }
+
+    private void requestAdConsent() {
+        consentInformation = UserMessagingPlatform.getConsentInformation(this);
+        ConsentRequestParameters parameters = new ConsentRequestParameters.Builder().build();
+        consentInformation.requestConsentInfoUpdate(this, parameters, () -> {
+            updatePrivacyOptionsRequirement();
+            startEligibleAds(); // Previous-session consent may already permit ads.
+            UserMessagingPlatform.loadAndShowConsentFormIfRequired(this, error -> {
+                if (error != null) Log.w(TAG, "Consent form unavailable: " + error.getMessage());
+                updatePrivacyOptionsRequirement();
+                startEligibleAds();
+            });
+        }, error -> {
+            Log.w(TAG, "Consent information unavailable: " + error.getMessage());
+            updatePrivacyOptionsRequirement();
+            startEligibleAds(); // UMP may retain a valid previous-session choice.
+        });
+    }
+
+    private void updatePrivacyOptionsRequirement() {
+        privacyOptionsRequired = consentInformation.getPrivacyOptionsRequirementStatus() ==
+            ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED;
+    }
+
+    private boolean canRequestAds() {
+        return consentInformation != null && consentInformation.canRequestAds();
+    }
+
+    private void startEligibleAds() {
+        if (!canRequestAds()) {
+            lossAd = null;
+            moneyRewardAd = null;
+            return;
+        }
+        if (adsInitialized) {
+            loadLossAd();
+            loadMoneyRewardAd();
+            return;
+        }
+        adsInitialized = true;
         MobileAds.initialize(this, status -> runOnUiThread(() -> {
-            adsInitialized = true;
+            if (!canRequestAds()) return;
             loadLossAd();
             loadMoneyRewardAd();
         }));
+    }
+
+    public boolean isPrivacyOptionsRequired() { return privacyOptionsRequired; }
+
+    public void showPrivacyOptions() {
+        runOnUiThread(() -> {
+            if (!privacyOptionsRequired) return;
+            UserMessagingPlatform.showPrivacyOptionsForm(this, error -> {
+                if (error != null) Log.w(TAG, "Privacy options unavailable: " + error.getMessage());
+                updatePrivacyOptionsRequirement();
+                startEligibleAds();
+            });
+        });
+    }
+
+    public void openPrivacyPolicy() {
+        runOnUiThread(() -> {
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW,
+                    Uri.parse("https://angelballs.netlify.app/privacy.html")));
+            } catch (ActivityNotFoundException | SecurityException error) {
+                Log.w(TAG, "Could not open privacy policy", error);
+            }
+        });
     }
 
     // Returned in physical pixels; native layout converts it to density-independent points.
@@ -93,13 +164,13 @@ public class TrackerActivity extends SDLActivity {
     }
 
     private void loadLossAd() {
-        if (lossAd != null || lossAdLoading) return;
+        if (!canRequestAds() || !adsInitialized || lossAd != null || lossAdLoading) return;
         lossAdLoading = true;
         InterstitialAd.load(this, getString(R.string.admob_loss_unit), new AdRequest.Builder().build(),
             new InterstitialAdLoadCallback() {
                 @Override public void onAdLoaded(InterstitialAd ad) {
                     lossAdLoading = false;
-                    lossAd = ad;
+                    if (canRequestAds()) lossAd = ad;
                 }
                 @Override public void onAdFailedToLoad(LoadAdError error) {
                     lossAdLoading = false;
@@ -109,13 +180,14 @@ public class TrackerActivity extends SDLActivity {
     }
 
     private void loadMoneyRewardAd() {
-        if (!adsInitialized || moneyRewardAd != null || moneyRewardAdLoading ||
+        if (!canRequestAds() || !adsInitialized || moneyRewardAd != null || moneyRewardAdLoading ||
             getString(R.string.admob_rewarded_unit).isEmpty()) return;
         moneyRewardAdLoading = true;
         RewardedAd.load(this, getString(R.string.admob_rewarded_unit),
             new AdRequest.Builder().build(), new RewardedAdLoadCallback() {
                 @Override public void onAdLoaded(RewardedAd ad) {
                     moneyRewardAdLoading = false;
+                    if (!canRequestAds()) return;
                     moneyRewardAdLoadedAtMillis = System.currentTimeMillis();
                     moneyRewardAd = ad;
                 }
@@ -127,6 +199,7 @@ public class TrackerActivity extends SDLActivity {
     }
 
     public boolean isRewardedMoneyAdReady() {
+        if (!canRequestAds()) return false;
         RewardedAd ad = moneyRewardAd;
         if (ad == null) return false;
         if (System.currentTimeMillis() - moneyRewardAdLoadedAtMillis < 3600000L)
@@ -138,7 +211,7 @@ public class TrackerActivity extends SDLActivity {
 
     public void showRewardedMoneyAd() {
         runOnUiThread(() -> {
-            RewardedAd ad = isRewardedMoneyAdReady() ? moneyRewardAd : null;
+            RewardedAd ad = canRequestAds() && isRewardedMoneyAdReady() ? moneyRewardAd : null;
             if (ad == null) {
                 nativeMoneyRewardFinished();
                 loadMoneyRewardAd();
@@ -167,7 +240,7 @@ public class TrackerActivity extends SDLActivity {
     // remains usable when offline or when Google has no ad.
     public void showGameInterstitial() {
         runOnUiThread(() -> {
-            InterstitialAd ad = lossAd;
+            InterstitialAd ad = canRequestAds() ? lossAd : null;
             if (ad == null) {
                 nativeInterstitialFinished();
                 loadLossAd();

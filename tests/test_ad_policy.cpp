@@ -8,6 +8,8 @@ int main()
     constexpr int day2 = 20261019;
     constexpr int64_t start = 1'800'000'000;
     AdPolicyState state;
+    assert(AdsConfig::CreditInitial == 10.0f);
+    assert(AdsConfig::CreditMax == 10.0f);
     assert(state.credit == AdsConfig::CreditInitial);
     assert(AdPolicy_OnLogin(state, day1));
     assert(state.credit == AdsConfig::CreditInitial);
@@ -44,10 +46,10 @@ int main()
     assert(AdPolicy_OnOutcome(winBucket, true, day1, start));
     assert(winBucket.credit == 0.0f &&
            winBucket.creditBucket == AdsConfig::CreditBucketWinBonus);
-    // The second low-credit win fills the reserve before its outcome charge.
-    assert(!AdPolicy_OnOutcome(winBucket, true, day1, start));
-    assert(winBucket.credit == AdsConfig::CreditBucketSize - AdsConfig::WinCost);
-    assert(winBucket.creditBucket == 0.0f);
+    // With the reserve bonus disabled, low-credit wins continue to request ads.
+    assert(AdsConfig::CreditBucketWinBonus == 0.0f);
+    assert(AdPolicy_OnOutcome(winBucket, true, day1, start));
+    assert(winBucket.credit == 0.0f && winBucket.creditBucket == 0.0f);
     winBucket.credit = AdsConfig::CreditBucketSize;
     assert(!AdPolicy_OnOutcome(winBucket, true, day1, start));
     assert(winBucket.credit == AdsConfig::CreditBucketSize - AdsConfig::WinCost);
@@ -62,7 +64,7 @@ int main()
     assert(winBucket.creditBucket == AdsConfig::CreditBucketWinBonus);
     winBucket.credit = AdsConfig::CreditBucketSize - 1.0f;
     assert(!AdPolicy_OnOutcome(winBucket, true, day1, start));
-    assert(winBucket.credit == 2.0f * AdsConfig::CreditBucketSize - 2.0f);
+    assert(winBucket.credit == AdsConfig::CreditBucketSize - 2.0f);
     assert(winBucket.creditBucket == 0.0f);
     winBucket.credit = 0.0f;
     winBucket.holidayEndsAt = start + 60;
@@ -102,6 +104,7 @@ int main()
     assert(loaded.creditBucket == 0.0f);
     // Seven-field saves spent one reward in their recorded bucket.
     assert(AdPolicy_Parse(loaded, "50.000,20261018,20261018,0,1,0,123"));
+    assert(loaded.credit == AdsConfig::CreditMax);
     assert(loaded.rewardedShopBucketId == 123);
     assert(loaded.moneyAdsThisRestock == 1);
     // Old save files have no bucket field and remain readable.
